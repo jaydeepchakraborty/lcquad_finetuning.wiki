@@ -1,14 +1,14 @@
 **Wiki**
-* [Home](https://github.com/dbpedia/lcquad_finetuning/wiki)
+* [Home](https://github.com/jaydeepchakraborty/lcquad_finetuning/wiki)
 
 **Getting Started**
 * [Introduction]()
 
 **Dataset Details**
-* [Data](https://github.com/dbpedia/lcquad_finetuning/wiki/DataSet)
+* [Data](https://github.com/jaydeepchakraborty/lcquad_finetuning/wiki/DataSet)
 
 **Project Flow**
-* [Project Flow](https://github.com/dbpedia/lcquad_finetuning/wiki/Setup_Guide)
+* [Project Flow](https://github.com/jaydeepchakraborty/lcquad_finetuning/wiki/Setup_Guide)
 
 **Result**
-* [Result](https://github.com/dbpedia/lcquad_finetuning/wiki/Result)
+* [Result](https://github.com/jaydeepchakraborty/lcquad_finetuning/wiki/Result)
