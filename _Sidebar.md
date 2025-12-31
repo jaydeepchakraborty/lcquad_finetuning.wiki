@@ -8,7 +8,7 @@
 
 **Dataset Details**
 
-* [Data](https://github.com/jaydeepchakraborty/lcquad_finetuning/wiki/DataSet)
+* [Data](https://github.com/jaydeepchakraborty/lcquad_finetuning/wiki/Data)
 
 **Project Flow**
 
