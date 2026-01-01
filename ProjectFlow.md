@@ -3,23 +3,25 @@
 - Run it once.
 
 #### Step-1.a[Init- Download Base Data]
-- downloaded below files.
+- Original LCQUAD data (train: 19293. test: 4781)
+- downloaded below files. (we augmented the data)
   - /Volumes/Jay_4TB/data/LC_Quad/base_train.csv
-    - SCHEMA: [question, sparql]
+    - SCHEMA: [question, sparql] (sample size: [57879, 2])
   - /Volumes/Jay_4TB/data/LC_Quad/base_test.csv
-    - SCHEMA: [question, sparql]
+    - SCHEMA: [question, sparql] (sample size: [14343, 2])
 
 #### Step-1.b[Init- Generate Vocabulary]
 - extract tokens from "base_train.csv", "base_test.csv" 
     - e.g. "wd:Q188920", "wdt:P31", "ps:P27", "p:P119"
-    - saved to /Volumes/Jay_4TB/data/LC_Quad/lcquad_token.json
+    - saved to /Volumes/Jay_4TB/data/LC_Quad/lcquad_token.json (new tokens: 22674)
 
 #### Step-1.c[Init- Download Base Tokenizer, Causal LLM Model]
 - download base tokenizer based on model name. 
     - (config['model']['chosen_model'])
-    - Added new tokens, special tokens, pad token. (20K additional tokens)
+    - Added new tokens, special tokens, pad token. (22.7K additional tokens)
     - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_tokenizer_{model_ind}
     - PAD_TOKEN: 151668, EOS_TOKEN: 151643
+    - original token numbers: 151665, updated token numbers: 174343 (151665 + 22674 + special_tokens)
 - download base model based on model name. 
     - (config['model']['chosen_model'])
     - model is resized to include additional tokens.
@@ -33,8 +35,9 @@
     <SPARQL> 
     select distinct ?obj where { wd:Q202729 wdt:P358 ?obj . ?obj wdt:P31 wd:Q273057 }
     ```
+- [question, sparql, entry]
 - save modified data
-    - /Volumes/Jay_4TB/data/LC_Quad/modf_train_data.csv, train-shape: (52091, 3)
+    - /Volumes/Jay_4TB/data/LC_Quad/modf_train_data.csv, train-shape: (52091, 3) [57879 = 52091 + 5788]
     - /Volumes/Jay_4TB/data/LC_Quad/modf_valid_data.csv, valid-shape: (5788, 3)
     - /Volumes/Jay_4TB/data/LC_Quad/modf_test_data.csv, test-shape: (14343, 3)
 
@@ -42,7 +45,7 @@
 - CLM ~ Causal Language Model (learn to generate next token)
 - read "modf_train_data.csv", "modf_valid_data.csv", "modf_test_data.csv"
 - use tokenizer, generate "LCQUADCLMDataset"
-    - /Volumes/Jay_4TB/data/LC_Quad/train_clm_dataset.pt
+    - /Volumes/Jay_4TB/data/LC_Quad/train_clm_dataset.pt (72222 ~ 52091 + 5788 + 14343)
 - Here CLM model is trained on SPARQL data ~ Custom Domain Adaptive training
 - Trained CLM model is saved 
     -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_clm_model_{model_ind}/{model_version}
@@ -52,13 +55,13 @@
 - SFT ~ Instructional Supervised FineTuning 
 - read "modf_train_data.csv", "modf_valid_data.csv", "modf_test_data.csv"
 - use tokenizer, generate "LCQUADSFTDataset"
-    - /Volumes/Jay_4TB/data/LC_Quad/train_sft_dataset.pt
-    - /Volumes/Jay_4TB/data/LC_Quad/valid_sft_dataset.pt
-    - /Volumes/Jay_4TB/data/LC_Quad/test_sft_dataset.pt
+    - /Volumes/Jay_4TB/data/LC_Quad/train_sft_dataset.pt (52091)
+    - /Volumes/Jay_4TB/data/LC_Quad/valid_sft_dataset.pt (5788)
+    - /Volumes/Jay_4TB/data/LC_Quad/test_sft_dataset.pt (14343)
 - Check the sample data
     - lcquad_finetuning/docs/input_sft_batch_sample.txt [TEXT_FILE](https://github.com/jaydeepchakraborty/lcquad_finetuning/blob/dev/docs/input_sft_batch_sample.txt)
 - TRAIN SFT model
-    - load "train_sft_dataset.pt", "valid_sft_dataset.pt"
+    - load "train_sft_dataset.pt", "valid_sft_dataset.pt" (dataloader~ 6512*8 ~ 52091, 3586*4 ~ 14343, -> 8,4 batch_size)
     - load trained CLM model
         -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_clm_model_{model_ind}/{model_version}
         - {model_version} is "latest"
