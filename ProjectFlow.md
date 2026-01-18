@@ -5,7 +5,7 @@ SYSTEM INIT<br>
 ***
 
 ### Step-0 [System Init]
-- This module is loading config file and logger info.
+- Goal: This module is loading config file and logger info.
 - Model files are below.
     - lcquad_finetuning/config/lcquad_data_config.yaml
     - lcquad_finetuning/config/lcquad_model_config.yaml
@@ -13,15 +13,15 @@ SYSTEM INIT<br>
 
 ***
 #####################################################################<br>
-DATA INIT<br>
+DATA - MODEL INIT<br>
 #####################################################################<br>
 ***
 
-### Step-1 [Data Init]
-- This module is making sure all the initial resources are correctly downloaded.
+### Step-1 [Data - Model Init]
+- Goal: This module is making sure all the initial resources are correctly downloaded.
 - Run it once.
 
-#### Step-1.a[Data Init- Download Base Data]
+#### Step-1.a[Data - Model Init- Download Base Data]
 - Original LCQUAD data (train: 19293. test: 4781)
 - downloaded below files. (data is augmented)
   - /Volumes/Jay_4TB/data/LC_Quad/base_train.csv
@@ -29,12 +29,12 @@ DATA INIT<br>
   - /Volumes/Jay_4TB/data/LC_Quad/base_test.csv
     - SCHEMA: [question, sparql] (sample size: [14343, 2])
 
-#### Step-1.b[Data Init- Generate Vocabulary]
+#### Step-1.b[Data - Model Init- Generate Vocabulary]
 - extract tokens from "base_train.csv", "base_test.csv" 
     - e.g. "wd:Q188920", "wdt:P31", "ps:P27", "p:P119"
     - saved to /Volumes/Jay_4TB/data/LC_Quad/lcquad_token.json (new tokens: 22674)
 
-#### Step-1.c[Data Init- Download Base Tokenizer, Causal LLM Model]
+#### Step-1.c[Data - Model Init- Download Base Tokenizer, Causal LLM Model]
 - download base tokenizer based on model name. 
     - (config['model']['chosen_model'])
     - Added new tokens, special tokens, pad token. (22.7K additional tokens)
@@ -51,23 +51,26 @@ DATA INIT<br>
     - /Volumes/Jay_4TB/model_utils/models/LC_Quad/base_model_{model_ind}
         - Total: 1578.1M | Trainable: 1578.1M
 
-#####################################################################
-                    DATA PREPROCESS
-#####################################################################
+***
+#####################################################################<br>
+DATA PREPROCESS<br>
+#####################################################################<br>
+***
 
 ### Step-2 [Data Preprocess]
+- Goal: populate data needed for the rest of the modules
 - read "base_train.csv", "base_test.csv"
 - clean data and generate "prompt_with_response", "prompt_without_response" column.
     ```
     prompt_with_response:
-    Question: what is the total list of records discharged by jerry lee lewis
-    <SPARQL> 
+    Question: what is the total list of records discharged by jerry lee lewis\n
+    <SPARQL>\n
     select distinct ?obj where { wd:Q202729 wdt:P358 ?obj . ?obj wdt:P31 wd:Q273057 }
     ```
     ```
     prompt_without_response:
-    Question: what is the total list of records discharged by jerry lee lewis
-    <SPARQL> 
+    Question: what is the total list of records discharged by jerry lee lewis\n
+    <SPARQL>\n
     
     ```
 - SCHEMA: [question, sparql, prompt_with_response, prompt_without_response]
@@ -92,11 +95,11 @@ CLM ~ Causal Language Model<br>
 - use tokenizer, generate "LCQUADCLMDataset"
     - /Volumes/Jay_4TB/data/LC_Quad/train_clm_dataset.pt (72222 ~ 52091 + 5788 + 14343)
     - SCHEMA: ['input_ids', 'labels']
-- NO dataloader (**used transformer package Trainer)
 
 #### Step-3.b [CLM model train]
 - Here CLM model is trained on SPARQL data ~ Custom Domain Adaptive training
-- First load BASE model, 
+- NO dataloader (**used transformer package Trainer)
+- Load BASE model, 
     - /Volumes/Jay_4TB/model_utils/models/LC_Quad/base_model_{model_ind}
 - Trained CLM model is saved 
     -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_clm_model_{model_ind}/{model_version}
@@ -104,7 +107,12 @@ CLM ~ Causal Language Model<br>
     - Total: 1578.1M | Trainable: 1578.1M (full training, no reduction of training parameter)
 
 #### Step-3.c [CLM model test]
-- PENDING
+- TEST CLM model
+    - PENDING
+
+#### Step-3.d [CLM model inference]
+- INFERENCE CLM model (DEBUGGING PURPOSE)
+    - PENDING
 
 ***
 #####################################################################<br>
@@ -155,6 +163,8 @@ SFT ~ Instructional Supervised FineTuning<br>
         -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_sft_model_{model_ind}/{model_version}
         - {model_version} is "latest"
     - generate test loss
+
+#### Step-4.d [SFT model inference]
 - INFERENCE SFT model (DEBUGGING PURPOSE)
     - prompt_without_response, left padding ***
     - TORCH DataLoader: 
@@ -179,6 +189,7 @@ RM ~ Reward Model<br>
 
 ### Step-5 [RM]
 - Reward Model ~ learns the score how good generated SPARQL are 
+- Goal: the reward is used for RHLF - PPO training (later module)
 
 #### Step-5.b [RM reward-score generation]
 - copy CSV (/Volumes/Jay_4TB/data/LC_Quad/)
@@ -233,6 +244,7 @@ RLHF ~ Reinforcement Learning with Human Feedback<br>
 ### Step-6 [RLHF]
 - Reinforcement Learning with Human Feedback.
 - Here, PPO (Proximal Policy Optimization) algorithm is used.
+- Goal: It improves the SFT model parameters
 
 #### Step-6.a [RLHF data]
 - read modf_train_data.csv
@@ -274,3 +286,4 @@ Inference ~ SPARQL Generation<br>
 ***
 
 ### Step-7 [Inference ~ SPARQL Generation]
+- Goal: it generates FINAL SPARQL output (used test data only)
