@@ -1,6 +1,8 @@
-#####################################################################
-                    SYSTEM INIT
-#####################################################################
+***
+#####################################################################<br>
+SYSTEM INIT<br>
+#####################################################################<br>
+***
 
 ### Step-0 [System Init]
 - This module is loading config file and logger info.
@@ -74,9 +76,11 @@ DATA INIT<br>
     - /Volumes/Jay_4TB/data/LC_Quad/modf_valid_data.csv, valid-shape: (5788, 3)
     - /Volumes/Jay_4TB/data/LC_Quad/modf_test_data.csv, test-shape: (14343, 3)
 
-#####################################################################
-                    CLM ~ Causal Language Model
-#####################################################################
+***
+#####################################################################<br>
+CLM ~ Causal Language Model<br>
+#####################################################################<br>
+***
 
 ### Step-3 [CLM]
 - CLM ~ Causal Language Model (learn to generate next token ~ autoregressive model)
@@ -102,9 +106,11 @@ DATA INIT<br>
 #### Step-3.c [CLM model test]
 - PENDING
 
-#####################################################################
-                SFT ~ Instructional Supervised FineTuning
-#####################################################################
+***
+#####################################################################<br>
+SFT ~ Instructional Supervised FineTuning<br>
+#####################################################################<br>
+***
 
 ### Step-4 [SFT]
 - SFT ~ Instructional Supervised FineTuning 
@@ -165,10 +171,11 @@ DATA INIT<br>
         - /Volumes/Jay_4TB/data/LC_Quad/test_sft_result_data.csv
         - SCHEMA: ['prompt', 'question', 'original_sparql', 'generated_sparql']
 
-
-#####################################################################
-                    RM ~ Reward Model
-#####################################################################
+***
+#####################################################################<br>
+RM ~ Reward Model<br>
+#####################################################################<br>
+***
 
 ### Step-5 [RM]
 - Reward Model ~ learns the score how good generated SPARQL are 
@@ -217,9 +224,11 @@ DATA INIT<br>
 #### Step-5.d [RM model test]
 - PENDING 
 
-#####################################################################
-            RLHF ~ Reinforcement Learning with Human Feedback
-#####################################################################
+***
+#####################################################################<br>
+RLHF ~ Reinforcement Learning with Human Feedback<br>
+#####################################################################<br>
+***
 
 ### Step-6 [RLHF]
 - Reinforcement Learning with Human Feedback.
@@ -258,8 +267,10 @@ DATA INIT<br>
 
 #### Step-6.e [Value model]
 
-#####################################################################
-                Inference ~ SPARQL Generation
-#####################################################################
+***
+#####################################################################<br>
+Inference ~ SPARQL Generation<br>
+#####################################################################<br>
+***
 
 ### Step-7 [Inference ~ SPARQL Generation]
