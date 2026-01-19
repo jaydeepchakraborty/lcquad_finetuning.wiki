@@ -300,4 +300,4 @@ Inference ~ SPARQL Generation<br>
 - read "modf_test_data.csv"
 - use tokenizer, generate "LCQUADINFDataset"
     - /Volumes/Jay_4TB/data/LC_Quad/test_inf_dataset.pt (14343)
-    - OUTPUT SCHEMA: ['question', 'org_sparql', 'prompt_without_response']
+    - OUTPUT SCHEMA: ['question', 'original_sparql', 'prompt_without_response']
