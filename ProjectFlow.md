@@ -94,7 +94,8 @@ CLM ~ Causal Language Model<br>
     - ** ERROR: possibility of data-leakage (because of involving validation and test data)
 - use tokenizer, generate "LCQUADCLMDataset"
     - /Volumes/Jay_4TB/data/LC_Quad/train_clm_dataset.pt (72222 ~ 52091 + 5788 + 14343)
-    - SCHEMA: ['input_ids', 'labels']
+    - read only column: ["sparql"]
+    - OUTPUT SCHEMA: ['input_ids', 'labels']
 
 #### Step-3.b [CLM model train]
 - Here CLM model is trained on SPARQL data ~ Custom Domain Adaptive training
@@ -176,9 +177,9 @@ SFT ~ Instructional Supervised FineTuning<br>
         - lcquad_finetuning/docs/input_sft_batch_sample.txt [TEXT_FILE](https://github.com/jaydeepchakraborty/lcquad_finetuning/blob/dev/docs/input_sft_batch_sample.txt)
     - X: 'ip_modf_token_ids'
     - output csv:
-        - /Volumes/Jay_4TB/data/LC_Quad/train_sft_result_data.csv
-        - /Volumes/Jay_4TB/data/LC_Quad/valid_sft_result_data.csv
-        - /Volumes/Jay_4TB/data/LC_Quad/test_sft_result_data.csv
+        - /Volumes/Jay_4TB/data/LC_Quad/train_sft_result_data.csv (52091)
+        - /Volumes/Jay_4TB/data/LC_Quad/valid_sft_result_data.csv (5788)
+        - /Volumes/Jay_4TB/data/LC_Quad/test_sft_result_data.csv (14343)
         - SCHEMA: ['prompt', 'question', 'original_sparql', 'generated_sparql']
 
 ***
@@ -201,38 +202,48 @@ RM ~ Reward Model<br>
     - violation score = nli_violation + term_violation + numeric_mismatch + attention_gap + ood_score
     - reward_score = 1 - score
 - save below files
+    - /Volumes/Jay_4TB/data/LC_Quad/train_rm_with_reward_score_data.csv (52091)
+    - /Volumes/Jay_4TB/data/LC_Quad/valid_rm_with_reward_score_data.csv (5788)
+    - /Volumes/Jay_4TB/data/LC_Quad/test_rm_with_reward_score_data.csv (14343)
+    - OUTPUT SCHEMA: ['question', 'original_sparql', 'generated_sparql', 'reward_score']
+
+#### Step-5.c [RM data]
+- read files
     - /Volumes/Jay_4TB/data/LC_Quad/train_rm_with_reward_score_data.csv
+    - /Volumes/Jay_4TB/data/LC_Quad/valid_rm_with_reward_score_data.csv
     - /Volumes/Jay_4TB/data/LC_Quad/test_rm_with_reward_score_data.csv
-    - SCHEMA: ['question', 'original_sparql', 'generated_sparql', 'reward_score']
+    - use tokenizer, generate "LCQUADRMDataset"
+        - /Volumes/Jay_4TB/data/LC_Quad/train_rm_with_reward_score_dataset.pt (52091)
+        - /Volumes/Jay_4TB/data/LC_Quad/valid_rm_with_reward_score_dataset.pt (5788)
+        - /Volumes/Jay_4TB/data/LC_Quad/test_rm_with_reward_score_dataset.pt (14343)
+        - OUTPUT SCHEMA: ['question', 'original_sparql', 'generated_sparql', 'reward_score']
 
-#### Step-5.c [RM model train]
-- load below files
-    - /Volumes/Jay_4TB/data/LC_Quad/train_rm_with_reward_score_data.csv
-    - SCHEMA: ['question', 'original_sparql', 'generated_sparql', 'reward_score']
-    - populate "prompt" column
-   ```
-    Question: what is the total list of records discharged by jerry lee lewis
-    <SPARQL> 
-    'generated_sparql'
-    ```
-    - TORCH train DataLoader: 
-        loads "train_rm_with_reward_score_dataset.pt", "valid_rm_with_reward_score_dataset.pt", "test_rm_with_reward_score_dataset.pt" 
-        (dataloader~ 6512*8 ~ 52091, 1447*4 ~ 5788, 3586*4 ~ 14343, -> 8,4,4 batch_size)
-    - prompt_with_response, right padding ***
-    - SCHEMA: ['prompt', 
-                'ip_org_token_ids', 'ip_org_text_lst', 'ip_modf_token_ids', 'ip_modf_text_lst',   
-                'lbl_org_token_ids', 'lbl_org_text_lst', 'lbl_modf_token_ids', 'lbl_modf_text_lst']
-    - Check the sample data
-        - PENDING
-    - X: 'ip_modf_token_ids' Y: 'reward_scores'
-    - load CLM - Causal Language model (trained on new tokens)
-        -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_clm_model_{model_ind}/{model_version}
-        - {model_version} is "latest"
-    - train the Reward Model (RM) and saved to below location
-        - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_rm_model_{model_ind}/{model_version}
-        - {model_version} is Current timestamp and "latest"
+#### Step-5.d [RM model train]
+- TORCH train DataLoader: loads 
+    - "train_rm_with_reward_score_dataset.pt", 
+    - "valid_rm_with_reward_score_dataset.pt", 
+    - "test_rm_with_reward_score_dataset.pt" 
+    - (dataloader~ 6512*8 ~ 52091, 1447*4 ~ 5788, 3586*4 ~ 14343, -> 8,4,4 batch_size)
+- populate "prompt" column from prompt_without_response, right padding ***
+```
+Question: what is the total list of records discharged by jerry lee lewis
+<SPARQL> 
+'generated_sparql'
+```
+- SCHEMA: ['prompt', 
+            'ip_org_token_ids', 'ip_org_text_lst', 'ip_modf_token_ids', 'ip_modf_text_lst',   
+            'lbl_org_token_ids', 'lbl_org_text_lst', 'lbl_modf_token_ids', 'lbl_modf_text_lst']
+- Check the sample data
+    - PENDING
+- X: 'ip_modf_token_ids' Y: 'reward_scores'
+- load CLM - Causal Language model (trained on new tokens)
+    -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_clm_model_{model_ind}/{model_version}
+    - {model_version} is "latest"
+- train the Reward Model (RM) and saved to below location
+    - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_rm_model_{model_ind}/{model_version}
+    - {model_version} is Current timestamp and "latest"
 
-#### Step-5.d [RM model test]
+#### Step-5.e [RM model test]
 - PENDING 
 
 ***
@@ -250,34 +261,31 @@ RLHF ~ Reinforcement Learning with Human Feedback<br>
 - read modf_train_data.csv
 - use tokenizer, generate "LCQUADRLHFDataset"
     - /Volumes/Jay_4TB/data/LC_Quad/train_rlhf_dataset.pt (52091)
-    - SCHEMA: ['prompt_without_response']
-  ```
-    prompt_without_response: 
-    Question: what is the total list of records discharged by jerry lee lewis \n
-    <SPARQL> \n
-  ```
+    - OUTPUT SCHEMA: ['prompt_without_response']
+
+#### Step-6.b [RLHF train]
 - TORCH DataLoader: loads "train_rlhf_dataset.pt" (dataloader~ 6512*8 ~ 52091 -> 8 batch_size)
     - SCHEMA: ['input_ids', 'attention_mask', 'prompt_without_response']
     - left padding **
 
-#### Step-6.b [Policy Model]
-- Goal: PPO updates weights of policy model for better prediction of SPARQL.
-- "Policy Model" is LoRA-trained SFT model ~ instruction-tuned.
-    - Custom PPO trainer should update only LoRA parameters.
-    - The frozen base model weights must not be updated.
-    - PPO is a refinement step, not a full re-training.
+- [Policy Model]
+    - Goal: PPO updates weights of policy model for better prediction of SPARQL.
+    - "Policy Model" is LoRA-trained SFT model ~ instruction-tuned.
+        - Custom PPO trainer should update only LoRA parameters.
+        - The frozen base model weights must not be updated.
+        - PPO is a refinement step, not a full re-training.
 
-#### Step-6.c [Reference Model]
-- It is a copy of the LoRA-trained SFT (instruction-tuned) policy at PPO start.
-- All weights are frozen (LORA and BASE parameters), No updates during PPO training.
-- PPO needs a baseline to measure how much the current policy changed. The reference model provides
-    - KL-divergence penalty
-    - Stability against policy collapse
-    - “Don’t drift too far from SFT” constraint
+- [Reference Model]
+    - It is a copy of the LoRA-trained SFT (instruction-tuned) policy at PPO start.
+    - All weights are frozen (LORA and BASE parameters), No updates during PPO training.
+    - PPO needs a baseline to measure how much the current policy changed. The reference model provides
+        - KL-divergence penalty
+        - Stability against policy collapse
+        - “Don’t drift too far from SFT” constraint
 
-#### Step-6.d [Reward model]
+- [Reward model]
 
-#### Step-6.e [Value model]
+- [Value model]
 
 ***
 #####################################################################<br>
@@ -287,3 +295,9 @@ Inference ~ SPARQL Generation<br>
 
 ### Step-7 [Inference ~ SPARQL Generation]
 - Goal: it generates FINAL SPARQL output (used test data only)
+
+#### Step-7.a [Inferenc data]
+- read "modf_test_data.csv"
+- use tokenizer, generate "LCQUADINFDataset"
+    - /Volumes/Jay_4TB/data/LC_Quad/test_inf_dataset.pt (14343)
+    - OUTPUT SCHEMA: ['question', 'org_sparql', 'prompt_without_response']
