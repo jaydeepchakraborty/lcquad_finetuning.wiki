@@ -134,7 +134,9 @@ SFT ~ Instructional Supervised FineTuning<br>
     - SCHEMA: ['question', 'sparql', 'prompt_with_response', 'prompt_without_response']
 
 #### Step-4.b [SFT model train]
-- TORCH train DataLoader: loads "train_sft_dataset.pt", "valid_sft_dataset.pt" (dataloader~ 6512*8 ~ 52091, 1447*4 ~ 5788, -> 8,4 batch_size)
+- TORCH train DataLoader: loads 
+    - "train_sft_dataset.pt", "valid_sft_dataset.pt" 
+    - (dataloader~ 6512*8 ~ 52091, 1447*4 ~ 5788, -> 8,4 batch_size)
     - prompt_with_response, right padding ***
     - SCHEMA: ['org_txt', 
                 'ip_org_token_ids', 'ip_org_text_lst', 'ip_modf_token_ids', 'ip_modf_text_lst',   
@@ -220,28 +222,27 @@ RM ~ Reward Model<br>
 
 #### Step-5.d [RM model train]
 - TORCH train DataLoader: loads 
-    - "train_rm_with_reward_score_dataset.pt", 
-    - "valid_rm_with_reward_score_dataset.pt", 
-    - "test_rm_with_reward_score_dataset.pt" 
+    - "train_rm_with_reward_score_dataset.pt", "valid_rm_with_reward_score_dataset.pt", "test_rm_with_reward_score_dataset.pt" 
     - (dataloader~ 6512*8 ~ 52091, 1447*4 ~ 5788, 3586*4 ~ 14343, -> 8,4,4 batch_size)
-- populate "prompt" column from prompt_without_response, right padding ***
-```
-Question: what is the total list of records discharged by jerry lee lewis
-<SPARQL> 
-'generated_sparql'
-```
-- SCHEMA: ['prompt', 
-            'ip_org_token_ids', 'ip_org_text_lst', 'ip_modf_token_ids', 'ip_modf_text_lst',   
-            'lbl_org_token_ids', 'lbl_org_text_lst', 'lbl_modf_token_ids', 'lbl_modf_text_lst']
-- Check the sample data
-    - PENDING
-- X: 'ip_modf_token_ids' Y: 'reward_scores'
-- load CLM - Causal Language model (trained on new tokens)
-    -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_clm_model_{model_ind}/{model_version}
-    - {model_version} is "latest"
-- train the Reward Model (RM) and saved to below location
-    - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_rm_model_{model_ind}/{model_version}
-    - {model_version} is Current timestamp and "latest"
+    - populate "prompt" column from prompt_without_response, right padding ***
+    ```
+    Question: what is the total list of records discharged by jerry lee lewis
+    <SPARQL> 
+    'generated_sparql'
+    ```
+    - SCHEMA: ['prompt', 
+                'ip_org_token_ids', 'ip_org_text_lst', 'ip_modf_token_ids', 'ip_modf_text_lst',   
+                'lbl_org_token_ids', 'lbl_org_text_lst', 'lbl_modf_token_ids', 'lbl_modf_text_lst']
+    - Check the sample data
+        - PENDING
+- TRAIN RM model
+    - X: 'ip_modf_token_ids' Y: 'reward_scores'
+    - load CLM - Causal Language model (trained on new tokens)
+        -  /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_clm_model_{model_ind}/{model_version}
+        - {model_version} is "latest"
+    - train the Reward Model (RM) and saved to below location
+        - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_rm_model_{model_ind}/{model_version}
+        - {model_version} is Current timestamp and "latest"
 
 #### Step-5.e [RM model test]
 - PENDING 
@@ -264,28 +265,56 @@ RLHF ~ Reinforcement Learning with Human Feedback<br>
     - OUTPUT SCHEMA: ['prompt_without_response']
 
 #### Step-6.b [RLHF train]
-- TORCH DataLoader: loads "train_rlhf_dataset.pt" (dataloader~ 6512*8 ~ 52091 -> 8 batch_size)
+- TORCH DataLoader: loads 
+    - "train_rlhf_dataset.pt" (dataloader~ 6512*8 ~ 52091 -> 8 batch_size)
     - SCHEMA: ['input_ids', 'attention_mask', 'prompt_without_response']
     - left padding **
 
 - [Policy Model]
-    - Goal: PPO updates weights of policy model for better prediction of SPARQL.
     - "Policy Model" is LoRA-trained SFT model ~ instruction-tuned.
-        - Custom PPO trainer should update only LoRA parameters.
-        - The frozen base model weights must not be updated.
-        - PPO is a refinement step, not a full re-training.
-
 - [Reference Model]
-    - It is a copy of the LoRA-trained SFT (instruction-tuned) policy at PPO start.
-    - All weights are frozen (LORA and BASE parameters), No updates during PPO training.
-    - PPO needs a baseline to measure how much the current policy changed. The reference model provides
-        - KL-divergence penalty
-        - Stability against policy collapse
-        - “Don’t drift too far from SFT” constraint
-
+    - It is a copy of the LoRA-trained SFT (instruction-tuned) policy.
 - [Reward model]
-
+    - It is the reward model to give score how good the generated SPARQL is
 - [Value model]
+    - it also gives score
+
+```
+  FOR each EPOCH:
+    FOR each batch in DATALOADER:
+
+        1) invoke the loaded "Policy Model" using ['input_ids', 'attention_mask']
+        2) Policy Model generates "generated_ids" (generated_ids are the predicted SPARQL TOKEN IDs)
+
+        3) invoke the "Reference Model" using [CONCAT(input_ids, generated_ids), CONCAT(attention_mask, generated_attention_mask)]
+        4) the output will be used to generate "log_prob_old"
+
+        5) invoke the "Policy Model" using [CONCAT(input_ids, generated_ids), CONCAT(attention_mask, generated_attention_mask)]
+        6) the output will be used to generate "log_prob_new"
+
+        7) invoke the "Reward Model" using [CONCAT(input_ids, generated_ids), CONCAT(attention_mask, generated_attention_mask)]
+        8) calculate reward_score
+
+        7) invoke the "Value Model" using [CONCAT(input_ids, generated_ids), CONCAT(attention_mask, generated_attention_mask)]
+        8) calculate value_score
+
+        9) calculate advantage = reward_score - value_score
+
+        10) Calculate total_loss = policy_loss + value_loss
+        11) policy_loss is calculated using "log_prob_old", "log_prob_new", "advantage"
+        12) value_loss is calculated using "value_score", "reward_score"
+
+        13) "Policy Model" parameters are updated
+        14) "Value Model" parameters are updated
+
+```
+
+- the modified SFT model and saved to below location
+    - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_rlhf_model_{model_ind}/{model_version}
+    - {model_version} is Current timestamp and "latest"
+    - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_inf_model_{model_ind}/{model_version}
+    - {model_version} is Current timestamp and "latest"
+
 
 ***
 #####################################################################<br>
@@ -301,3 +330,17 @@ Inference ~ SPARQL Generation<br>
 - use tokenizer, generate "LCQUADINFDataset"
     - /Volumes/Jay_4TB/data/LC_Quad/test_inf_dataset.pt (14343)
     - OUTPUT SCHEMA: ['question', 'original_sparql', 'prompt_without_response']
+
+#### Step-7.b [Inference ~ SPARQL Generation]
+- TORCH DataLoader: loads 
+    - "test_inf_dataset.pt" (dataloader~ 3586*4 ~ 14343 -> 4 batch_size)
+    - SCHEMA: ['question', 'original_sparql', 'prompt_without_response', 'ip_modf_token_ids']
+    - left padding **
+- load Final model for inference
+    - /Volumes/Jay_4TB/model_utils/models/LC_Quad/lcquad_inf_model_{model_ind}/{model_version}
+    - {model_version} is "latest"
+- Calculate score (how good the generated SPARQL is?)
+    - Canonical Exact Match
+    - BLEU
+    - Token-level Precision / Recall / F1
+    - Triple-Pattern Precision / Recall / F1 
