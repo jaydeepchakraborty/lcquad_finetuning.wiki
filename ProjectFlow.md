@@ -93,7 +93,7 @@ CLM ~ Causal Language Model<br>
 - read "modf_train_data.csv", "modf_valid_data.csv", "modf_test_data.csv"
     - ** ERROR: possibility of data-leakage (because of involving validation and test data)
 - use tokenizer, generate "LCQUADCLMDataset"
-    - /Volumes/Jay_4TB/data/LC_Quad/train_clm_dataset.pt (72222 ~ 52091 + 5788 + 14343)
+    - /Volumes/Jay_4TB/data/LC_Quad/train_clm_dataset.pt (only unique SPARQLs 24074 ~ 19293 + 4781)
     - read only column: ["sparql"]
     - OUTPUT SCHEMA: ['input_ids', 'labels']
 
@@ -109,11 +109,12 @@ CLM ~ Causal Language Model<br>
 
 #### Step-3.c [CLM model test]
 - TEST CLM model
-    - PENDING
-
-#### Step-3.d [CLM model inference]
-- INFERENCE CLM model (DEBUGGING PURPOSE)
-    - PENDING
+    - On entire Dataset
+        - Hit@1 = 82.2%, In ~82.2% of non-trivial positions, the model’s top-1 prediction is exactly the true next token.
+        - Hit@5 = 88.1%, In ~88.1% of cases, the correct token is within the top 5 predictions.
+        - Mean Rank = 523, the average position of the true next token in the model’s predicted list.
+    - On specific DataSample
+        - prefix = "SELECT ?answer WHERE { wd:Q4549135 " , next_token = "wdt:P22 ?X", generate rank of the next_token. ideal is 1.
 
 ***
 #####################################################################<br>
